@@ -1,0 +1,68 @@
+name: lockdelta
+description: Show what changed inside the npm packages a pull request updates. No account, no token sent anywhere but the npm registry.
+branding:
+  icon: package
+  color: red
+inputs:
+  fail-on:
+    description: Fail the check at this level (fail, warn, info or never)
+    default: fail
+  min-age:
+    description: Warn about versions published more recently than this
+    default: 72h
+  lockfile:
+    description: Path of package-lock.json inside the repository
+    default: ""
+  comment:
+    description: Post or update a pull-request comment with the report (needs pull-requests write permission)
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+        cache: false
+    - name: Build lockdelta
+      shell: bash
+      run: cd "$GITHUB_ACTION_PATH" && go build -buildvcs=false -o "$RUNNER_TEMP/lockdelta" ./cmd/lockdelta
+    - name: Run lockdelta
+      id: run
+      shell: bash
+      env:
+        BASE_REF: ${{ github.base_ref }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        MIN_AGE: ${{ inputs.min-age }}
+        LOCKFILE: ${{ inputs.lockfile }}
+      run: |
+        git fetch --no-tags --depth=1 origin "$BASE_REF"
+        args=(--format md -o "$RUNNER_TEMP/lockdelta.md" --fail-on "$FAIL_ON" --min-age "$MIN_AGE")
+        [ -n "$LOCKFILE" ] && args+=(--lockfile "$LOCKFILE")
+        set +e
+        "$RUNNER_TEMP/lockdelta" "${args[@]}" "origin/$BASE_REF..HEAD"
+        code=$?
+        set -e
+        cat "$RUNNER_TEMP/lockdelta.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+    - name: Comment
+      if: inputs.comment == 'true' && github.event.pull_request.number
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        [ -s "$RUNNER_TEMP/lockdelta.md" ] || exit 0
+        post() {
+        id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- lockdelta -->")) | .id' | tail -n1)
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/lockdelta.md" >/dev/null
+        else
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/lockdelta.md" >/dev/null
+        fi
+        }
+        post || echo "::warning::lockdelta could not post a comment (pull requests from forks get a read-only token). The report is in the job summary."
+    - name: Result
+      shell: bash
+      env:
+        CODE: ${{ steps.run.outputs.code }}
+      run: exit "$CODE"
