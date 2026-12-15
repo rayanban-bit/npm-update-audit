@@ -1,11 +1,11 @@
 # False-alarm study
 
-How often does lockdelta flag an ordinary release of a popular package?
+How often does npm-update-audit flag an ordinary release of a popular package?
 
 ## Method
 
 - `pairs.py` takes the last five consecutive stable releases (x.y.z, no prereleases) of each package and prints each pair.
-- `run.sh` runs `lockdelta --min-age 0 --format json pkg <name> <old> <new>` on every pair. `--min-age 0` turns off the "published recently" warning, which says nothing about the code.
+- `run.sh` runs `npm-update-audit --min-age 0 --format json pkg <name> <old> <new>` on every pair. `--min-age 0` turns off the "published recently" warning, which says nothing about the code.
 - `summarize.py` turns the JSON reports into a CSV and totals.
 
 Two sets, run on 2026-12-15 against registry.npmjs.org:
@@ -35,4 +35,4 @@ The one WARN in the tuning set is real: prisma 7.10.0 was published by a person'
 
 - The held-out first run is the honest number: 3 of 150 pairs (2%) failed CI for no good reason, and all three are now fixed. Fixed rules have not yet been measured on a third, untouched set.
 - 98 popular, well-maintained packages are not a random sample of npm. Smaller packages may be noisier or quieter.
-- No real attack is in either set: the malicious versions were removed from the registry, so lockdelta reports them as missing. Detection is tested only against the reconstructions in `cmd/lockdelta/main_test.go`.
+- No real attack is in either set: the malicious versions were removed from the registry, so npm-update-audit reports them as missing. Detection is tested only against the reconstructions in `cmd/npm-update-audit/main_test.go`.

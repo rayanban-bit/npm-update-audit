@@ -1,4 +1,4 @@
-// Command lockdelta shows what changed inside the npm packages a pull request
+// Command npm-update-audit shows what changed inside the npm packages a pull request
 // updates: new or changed install scripts and capabilities the previous
 // version did not have. It reads public registry data only and needs no
 // account or token.
@@ -17,24 +17,24 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rayanban-bit/lockdelta/internal/analyze"
-	"github.com/rayanban-bit/lockdelta/internal/lockfile"
-	"github.com/rayanban-bit/lockdelta/internal/registry"
-	"github.com/rayanban-bit/lockdelta/internal/report"
+	"github.com/rayanban-bit/npm-update-audit/internal/analyze"
+	"github.com/rayanban-bit/npm-update-audit/internal/lockfile"
+	"github.com/rayanban-bit/npm-update-audit/internal/registry"
+	"github.com/rayanban-bit/npm-update-audit/internal/report"
 )
 
 var version = "0.1.0"
 
-const usage = `lockdelta shows what changed inside the npm packages a change updates.
+const usage = `npm-update-audit shows what changed inside the npm packages a change updates.
 
 Usage:
-  lockdelta [flags] [<base>..<head>]      compare package-lock.json between two git revisions
+  npm-update-audit [flags] [<base>..<head>]      compare package-lock.json between two git revisions
                                           (default main..HEAD; "<base>.." means the working tree)
-  lockdelta [flags] --old A.json --new B.json
+  npm-update-audit [flags] --old A.json --new B.json
                                           compare two lockfile files
-  lockdelta [flags] pkg <name> <old> <new>
+  npm-update-audit [flags] pkg <name> <old> <new>
                                           compare two versions of one package
-  lockdelta version
+  npm-update-audit version
 
 Flags:
 `
@@ -59,7 +59,7 @@ func main() {
 
 func run(args []string, stdout, stderr io.Writer) int {
 	var cfg config
-	fs := flag.NewFlagSet("lockdelta", flag.ContinueOnError)
+	fs := flag.NewFlagSet("npm-update-audit", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
 		fmt.Fprint(stderr, usage)
@@ -69,7 +69,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&cfg.format, "format", "text", "output format: text, md (pull-request comment) or json")
 	fs.StringVar(&cfg.failOn, "fail-on", "fail", "exit 1 when any package reaches this level: fail, warn, info or never")
 	fs.DurationVar(&cfg.minAge, "min-age", 72*time.Hour, "warn about versions published more recently than this (0 to disable)")
-	fs.StringVar(&cfg.registry, "registry", envOr("LOCKDELTA_REGISTRY", registry.DefaultURL), "npm registry URL (no credentials are sent)")
+	fs.StringVar(&cfg.registry, "registry", envOr("NPM_UPDATE_AUDIT_REGISTRY", registry.DefaultURL), "npm registry URL (no credentials are sent)")
 	fs.IntVar(&cfg.workers, "workers", 8, "packages checked in parallel")
 	fs.BoolVar(&cfg.verbose, "v", false, "also list packages and findings below WARN")
 	fs.BoolVar(&cfg.noColor, "no-color", false, "disable colour (also honours NO_COLOR)")
@@ -84,13 +84,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	threshold, ok := analyze.ParseLevel(cfg.failOn)
 	if !ok {
-		fmt.Fprintf(stderr, "lockdelta: --fail-on must be fail, warn, info or never\n")
+		fmt.Fprintf(stderr, "npm-update-audit: --fail-on must be fail, warn, info or never\n")
 		return 2
 	}
 	switch cfg.format {
 	case "text", "md", "markdown", "json":
 	default:
-		fmt.Fprintf(stderr, "lockdelta: --format must be text, md or json\n")
+		fmt.Fprintf(stderr, "npm-update-audit: --format must be text, md or json\n")
 		return 2
 	}
 
@@ -99,7 +99,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	rest := fs.Args()
 	if len(rest) > 0 && rest[0] == "version" {
-		fmt.Fprintln(stdout, "lockdelta", version)
+		fmt.Fprintln(stdout, "npm-update-audit", version)
 		return 0
 	}
 
@@ -115,29 +115,29 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch {
 	case len(rest) > 0 && rest[0] == "pkg":
 		if len(rest) != 4 {
-			fmt.Fprintln(stderr, "lockdelta: usage: lockdelta pkg <name> <old-version> <new-version>")
+			fmt.Fprintln(stderr, "npm-update-audit: usage: npm-update-audit pkg <name> <old-version> <new-version>")
 			return 2
 		}
 		diff.Changes = []lockfile.Change{{Name: rest[1], OldVersion: rest[2], NewVersion: rest[3]}}
 		rng = fmt.Sprintf("%s %s..%s", rest[1], rest[2], rest[3])
 	case cfg.oldFile != "" || cfg.newFile != "":
 		if cfg.oldFile == "" || cfg.newFile == "" || len(rest) > 0 {
-			fmt.Fprintln(stderr, "lockdelta: --old and --new go together, without a git range")
+			fmt.Fprintln(stderr, "npm-update-audit: --old and --new go together, without a git range")
 			return 2
 		}
 		a, err := os.ReadFile(cfg.oldFile)
 		if err != nil {
-			fmt.Fprintln(stderr, "lockdelta:", err)
+			fmt.Fprintln(stderr, "npm-update-audit:", err)
 			return 2
 		}
 		b, err := os.ReadFile(cfg.newFile)
 		if err != nil {
-			fmt.Fprintln(stderr, "lockdelta:", err)
+			fmt.Fprintln(stderr, "npm-update-audit:", err)
 			return 2
 		}
 		d, sk, err := diffBytes(a, b)
 		if err != nil {
-			fmt.Fprintln(stderr, "lockdelta:", err)
+			fmt.Fprintln(stderr, "npm-update-audit:", err)
 			return 2
 		}
 		diff, skipped, rng = d, sk, cfg.oldFile+" → "+cfg.newFile
@@ -152,12 +152,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		base, head, ok := strings.Cut(spec, "..")
 		if !ok || base == "" {
-			fmt.Fprintf(stderr, "lockdelta: expected a range like main..HEAD, got %q\n", spec)
+			fmt.Fprintf(stderr, "npm-update-audit: expected a range like main..HEAD, got %q\n", spec)
 			return 2
 		}
 		path, a, err := gitLockfile(ctx, base, cfg.lockPath)
 		if err != nil {
-			fmt.Fprintln(stderr, "lockdelta:", err)
+			fmt.Fprintln(stderr, "npm-update-audit:", err)
 			return 2
 		}
 		var b []byte
@@ -167,12 +167,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 			b, err = gitShow(ctx, head, path)
 		}
 		if err != nil {
-			fmt.Fprintf(stderr, "lockdelta: reading %s at %s: %v\n", path, orWorkingTree(head), err)
+			fmt.Fprintf(stderr, "npm-update-audit: reading %s at %s: %v\n", path, orWorkingTree(head), err)
 			return 2
 		}
 		d, sk, err := diffBytes(a, b)
 		if err != nil {
-			fmt.Fprintln(stderr, "lockdelta:", err)
+			fmt.Fprintln(stderr, "npm-update-audit:", err)
 			return 2
 		}
 		diff, skipped, rng = d, sk, spec
@@ -189,7 +189,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	results := analyze.Run(ctx, fetcher, diff.Changes, opt, cfg.workers, progress)
 	if ctx.Err() != nil {
-		fmt.Fprintln(stderr, "lockdelta: interrupted")
+		fmt.Fprintln(stderr, "npm-update-audit: interrupted")
 		return 2
 	}
 	sum := report.Build(version, rng, diff, skipped, results)
@@ -203,7 +203,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch cfg.format {
 	case "json":
 		if err := report.JSON(out, sum); err != nil {
-			fmt.Fprintln(stderr, "lockdelta:", err)
+			fmt.Fprintln(stderr, "npm-update-audit:", err)
 			return 2
 		}
 	case "md", "markdown":
@@ -213,7 +213,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if cfg.output != "" {
 		if err := os.WriteFile(cfg.output, buf.Bytes(), 0o644); err != nil {
-			fmt.Fprintln(stderr, "lockdelta:", err)
+			fmt.Fprintln(stderr, "npm-update-audit:", err)
 			return 2
 		}
 	}
@@ -300,7 +300,7 @@ func envOr(k, def string) string {
 	return def
 }
 
-// reorder lets flags come after positional arguments (lockdelta main..HEAD --format md).
+// reorder lets flags come after positional arguments (npm-update-audit main..HEAD --format md).
 func reorder(args []string) []string {
 	var flags, pos []string
 	valueFlags := map[string]bool{"-lockfile": true, "-format": true, "-fail-on": true, "-min-age": true, "-registry": true, "-workers": true, "-old": true, "-new": true, "-o": true}

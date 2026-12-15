@@ -1,6 +1,6 @@
 // Package capability finds what a package's code is able to do, as plain
 // counts of recognisable patterns. It reports facts ("this file references
-// ~/.npmrc"), never verdicts ("this file is malicious"). lockdelta compares the
+// ~/.npmrc"), never verdicts ("this file is malicious"). npm-update-audit compares the
 // classes found in two versions of the same package, so patterns a package
 // already had cancel out.
 package capability
@@ -16,7 +16,7 @@ import (
 // Class is a kind of capability.
 type Class string
 
-// The classes lockdelta tracks.
+// The classes npm-update-audit tracks.
 const (
 	Exec        Class = "exec"    // starts other programs
 	Network     Class = "network" // opens connections or makes requests
@@ -120,7 +120,7 @@ type Profile map[Class]*Hit
 // MaxEvidence is how many example locations a hit keeps.
 const MaxEvidence = 3
 
-// Scannable reports whether a file is code lockdelta looks inside.
+// Scannable reports whether a file is code npm-update-audit looks inside.
 func Scannable(p string) bool {
 	lp := strings.ToLower(p)
 	if strings.HasSuffix(lp, ".json") || strings.HasSuffix(lp, ".d.ts") || strings.HasSuffix(lp, ".map") {

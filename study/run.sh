@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs lockdelta on every pair in ${PAIRS:-pairs.txt} and stores one JSON report each.
+# Runs npm-update-audit on every pair in ${PAIRS:-pairs.txt} and stores one JSON report each.
 set -u
-BIN=${BIN:-lockdelta}
+BIN=${BIN:-npm-update-audit}
 while read -r name a b; do
   f="${OUT:-out}/$(echo "$name" | tr '/@' '__')_${a}_${b}.json"
   [ -s "$f" ] && continue

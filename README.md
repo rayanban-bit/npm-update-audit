@@ -1,44 +1,44 @@
-# lockdelta
+# npm-update-audit
 
-**When a pull request bumps your npm dependencies, lockdelta shows what each updated package can now do that its previous version couldn't.**
+**When a pull request bumps your npm dependencies, npm-update-audit shows what each updated package can now do that its previous version couldn't.**
 
 No account, no API key, no token. It reads your `package-lock.json`, downloads the old and new version of every package that changed from the public npm registry, and compares them.
 
 Here it is on two real releases of `nx`. The first is an ordinary update; the second is the version that carried the August 2025 "s1ngularity" attack, which npm has since removed:
 
 ```
-$ lockdelta -v pkg nx 21.3.0 21.4.1
+$ npm-update-audit -v pkg nx 21.3.0 21.4.1
 INFO  nx 21.3.0 → 21.4.1
       · postinstall script reworded but runs the same programs and files: "node ./bin/post-install" → "node ./bin/post-install || exit 0"
       · postinstall runs bin/post-install.js, whose content changed
       published 2025-08-22 19:16 UTC · publisher jameshenry
 
-$ lockdelta pkg nx 21.4.1 21.5.0
+$ npm-update-audit pkg nx 21.4.1 21.5.0
 FAIL  nx 21.4.1 → 21.5.0
       + nx@21.5.0 is not on the registry any more; npm removes versions it finds malicious, and authors can unpublish recent ones, so find out which before installing
 ```
 
-In a repository you run it on a git range (`lockdelta main..HEAD`) and it does the same for every package your lockfile changes. For what it reports on the attack itself, see the reconstructions in `cmd/lockdelta/main_test.go`: an added `postinstall` that reads `NPM_TOKEN` is a FAIL, and so is a changed one.
+In a repository you run it on a git range (`npm-update-audit main..HEAD`) and it does the same for every package your lockfile changes. For what it reports on the attack itself, see the reconstructions in `cmd/npm-update-audit/main_test.go`: an added `postinstall` that reads `NPM_TOKEN` is a FAIL, and so is a changed one.
 
 ## Why
 
-The npm attacks of 2025 (Shai-Hulud, the nx `s1ngularity` release, the chalk and debug takeover) all shipped as a normal-looking patch or minor version. A version bump in a pull request tells a reviewer nothing about what changed inside the package. lockdelta answers one question for each bump: **what can this version do that the last one couldn't?**
+The npm attacks of 2025 (Shai-Hulud, the nx `s1ngularity` release, the chalk and debug takeover) all shipped as a normal-looking patch or minor version. A version bump in a pull request tells a reviewer nothing about what changed inside the package. npm-update-audit answers one question for each bump: **what can this version do that the last one couldn't?**
 
 Because it compares old against new, code a package has always had cancels out. A bundler that has always spawned processes doesn't get flagged for spawning processes. Only the change shows up.
 
 ## Install
 
 ```
-go install github.com/rayanban-bit/lockdelta/cmd/lockdelta@latest
+go install github.com/rayanban-bit/npm-update-audit/cmd/npm-update-audit@latest
 ```
 
 ## Use
 
 ```
-lockdelta                         # main..HEAD in the current repository
-lockdelta origin/main..           # base branch against your working tree
-lockdelta --old a.json --new b.json
-lockdelta pkg nx 21.4.1 21.5.0    # two versions of one package
+npm-update-audit                         # main..HEAD in the current repository
+npm-update-audit origin/main..           # base branch against your working tree
+npm-update-audit --old a.json --new b.json
+npm-update-audit pkg nx 21.4.1 21.5.0    # two versions of one package
 ```
 
 Useful flags: `--format md` (pull-request comment) or `--format json`, `--fail-on fail|warn|info|never` (default `fail`), `--min-age 72h`, `--lockfile path`, `-v` to list everything including OK packages.
@@ -48,17 +48,17 @@ Exit codes: `0` nothing reached `--fail-on`, `1` something did, `2` usage or run
 ### GitHub Action
 
 ```yaml
-name: lockdelta
+name: npm-update-audit
 on: pull_request
 permissions:
   contents: read
   pull-requests: write   # to post the comment; drop it and set comment: false to skip
 jobs:
-  lockdelta:
+  npm-update-audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: rayanban-bit/lockdelta@v0.1.0
+      - uses: rayanban-bit/npm-update-audit@v0.1.0
         with:
           fail-on: fail   # fail | warn | info | never
 ```
@@ -67,7 +67,7 @@ The action posts one comment per pull request and updates it on each push. The r
 
 ## What it checks
 
-For every package whose version changed, lockdelta compares the two published tarballs.
+For every package whose version changed, npm-update-audit compares the two published tarballs.
 
 | Level | Finding |
 |---|---|
@@ -88,7 +88,7 @@ Test files (`test/`, `__tests__/`, `*.test.js`, …) are ignored. Every finding 
 
 ## How noisy is it?
 
-lockdelta was run on 490 pairs of consecutive releases of 98 popular packages (details and raw results in [`study/`](study/)).
+npm-update-audit was run on 490 pairs of consecutive releases of 98 popular packages (details and raw results in [`study/`](study/)).
 
 - On 150 release pairs it had never been tuned on, 4 failed CI. Three were noise (a bug and two routine switches between native-build tools) and are now fixed. The fourth, `@parcel/watcher` 2.5.0, really did add an install script that spawns a compiler.
 - With the current rules, 1 of the 490 pairs fails CI and 3 get a warning.
@@ -105,15 +105,15 @@ That is a small sample of well-maintained packages, and the fixed rules haven't 
 
 ## Prior work
 
-- [lockvet](https://github.com/matteo-sung/lockvet) reviews lockfile diffs across many ecosystems: known vulnerabilities, release age, licence changes, typosquats, newly added install scripts, dropped provenance, integrity changes and more. It is much broader than lockdelta. What it doesn't do, as far as its documentation says, is look inside the package code or flag an install script that was *changed* rather than added (the nx attack changed one). If you use lockvet, lockdelta is a complement, not a replacement.
+- [lockvet](https://github.com/matteo-sung/lockvet) reviews lockfile diffs across many ecosystems: known vulnerabilities, release age, licence changes, typosquats, newly added install scripts, dropped provenance, integrity changes and more. It is much broader than npm-update-audit. What it doesn't do, as far as its documentation says, is look inside the package code or flag an install script that was *changed* rather than added (the nx attack changed one). If you use lockvet, npm-update-audit is a complement, not a replacement.
 - [Socket](https://socket.dev) does much deeper behaviour analysis of npm packages, with an account and an app installed on your repository.
 - The [e18e](https://e18e.dev) project's tooling reports provenance and dependency changes.
 
-lockdelta is for one question, answered without signing up for anything: what can this version do that the last one couldn't?
+npm-update-audit is for one question, answered without signing up for anything: what can this version do that the last one couldn't?
 
 ## Privacy
 
-lockdelta sends nothing but package names and versions to the registry you point it at (`https://registry.npmjs.org` by default), with no credentials, even if you have an `.npmrc`. It has no telemetry.
+npm-update-audit sends nothing but package names and versions to the registry you point it at (`https://registry.npmjs.org` by default), with no credentials, even if you have an `.npmrc`. It has no telemetry.
 
 ## Tests
 

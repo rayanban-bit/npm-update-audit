@@ -1,4 +1,4 @@
-// Package report renders lockdelta results for a terminal, a pull-request
+// Package report renders npm-update-audit results for a terminal, a pull-request
 // comment or a machine.
 package report
 
@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rayanban-bit/lockdelta/internal/analyze"
-	"github.com/rayanban-bit/lockdelta/internal/lockfile"
+	"github.com/rayanban-bit/npm-update-audit/internal/analyze"
+	"github.com/rayanban-bit/npm-update-audit/internal/lockfile"
 )
 
 // Summary is the whole run.
@@ -29,7 +29,7 @@ type Summary struct {
 
 // Build totals a run.
 func Build(version, rng string, d lockfile.Diff, skipped int, results []*analyze.Result) *Summary {
-	s := &Summary{Tool: "lockdelta", Version: version, Range: rng, Removed: len(d.Removed), Skipped: skipped, Results: results, Counts: map[string]int{}}
+	s := &Summary{Tool: "npm-update-audit", Version: version, Range: rng, Removed: len(d.Removed), Skipped: skipped, Results: results, Counts: map[string]int{}}
 	for _, r := range results {
 		if r.Kind == "added" {
 			s.Added++
@@ -107,7 +107,7 @@ func Text(w io.Writer, s *Summary, color, verbose bool) {
 		}
 		return c("32", "OK  ")
 	}
-	fmt.Fprintf(w, "%s  %s\n%s\n\n", c("1", "lockdelta"), s.Range, headline(s))
+	fmt.Fprintf(w, "%s  %s\n%s\n\n", c("1", "npm-update-audit"), s.Range, headline(s))
 	quiet := 0
 	for _, r := range s.Results {
 		if r.Level <= analyze.Info && !verbose {
@@ -169,7 +169,7 @@ func context(r *analyze.Result) string {
 // Markdown writes a pull-request comment.
 func Markdown(w io.Writer, s *Summary) {
 	icon := map[analyze.Level]string{analyze.Fail: "🔴", analyze.Warn: "🟡", analyze.Info: "🔵", analyze.OK: "🟢"}
-	fmt.Fprintf(w, "<!-- lockdelta -->\n### %s lockdelta: %s\n\n", icon[s.Level], headline(s))
+	fmt.Fprintf(w, "<!-- npm-update-audit -->\n### %s npm-update-audit: %s\n\n", icon[s.Level], headline(s))
 	fmt.Fprintf(w, "What changed inside the npm packages this PR updates (`%s`).\n\n", codeEscape(s.Range))
 	listed := 0
 	for _, r := range s.Results {
@@ -211,7 +211,7 @@ func Markdown(w io.Writer, s *Summary) {
 	if len(info) > 0 {
 		fmt.Fprintf(w, "<details><summary>%d for your information</summary>\n\n%s\n\n</details>\n\n", len(info), strings.Join(info, "\n"))
 	}
-	fmt.Fprintln(w, "<sub>lockdelta compares each package with the version it replaces, using public npm registry data only. Findings are facts about the code, not verdicts about intent.</sub>")
+	fmt.Fprintln(w, "<sub>npm-update-audit compares each package with the version it replaces, using public npm registry data only. Findings are facts about the code, not verdicts about intent.</sub>")
 }
 
 func mdEscape(s string) string {

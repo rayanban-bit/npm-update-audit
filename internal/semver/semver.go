@@ -1,5 +1,5 @@
 // Package semver implements the small subset of semantic-version ordering
-// lockdelta needs to pair an old version with the new version that replaced it.
+// npm-update-audit needs to pair an old version with the new version that replaced it.
 package semver
 
 import (

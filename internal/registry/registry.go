@@ -22,10 +22,10 @@ import (
 // DefaultURL is the public npm registry.
 const DefaultURL = "https://registry.npmjs.org"
 
-// MaxTarball caps the compressed tarball size lockdelta downloads.
+// MaxTarball caps the compressed tarball size npm-update-audit downloads.
 const MaxTarball = 64 << 20
 
-// Manifest is the per-version metadata lockdelta uses.
+// Manifest is the per-version metadata npm-update-audit uses.
 type Manifest struct {
 	Name    string            `json:"name"`
 	Version string            `json:"version"`
@@ -94,7 +94,7 @@ func New(base, version string) *Client {
 		Base:  strings.TrimRight(base, "/"),
 		HTTP:  &http.Client{Timeout: 90 * time.Second},
 		docs:  map[string]*call{},
-		agent: "lockdelta/" + version + " (+https://github.com/rayanban-bit/lockdelta)",
+		agent: "npm-update-audit/" + version + " (+https://github.com/rayanban-bit/npm-update-audit)",
 	}
 }
 

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rayanban-bit/lockdelta/internal/testreg"
+	"github.com/rayanban-bit/npm-update-audit/internal/testreg"
 )
 
 var old = time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -221,7 +221,7 @@ func TestLockfilesAndFormats(t *testing.T) {
 	}
 
 	md, _, _ := runCLI(t, "--registry", reg.URL(), "--old", a, "--new", b, "--format", "md")
-	if !strings.HasPrefix(md, "<!-- lockdelta -->") || !strings.Contains(md, "🔴 FAIL `tinycolor-like 4.1.0 → 4.1.1`") {
+	if !strings.HasPrefix(md, "<!-- npm-update-audit -->") || !strings.Contains(md, "🔴 FAIL `tinycolor-like 4.1.0 → 4.1.1`") {
 		t.Errorf("markdown:\n%s", md)
 	}
 }

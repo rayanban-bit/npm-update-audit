@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rayanban-bit/lockdelta/internal/semver"
+	"github.com/rayanban-bit/npm-update-audit/internal/semver"
 )
 
 // Entry is one installed copy of a registry package.
@@ -47,7 +47,7 @@ func Parse(data []byte) (*Lockfile, error) {
 		return nil, fmt.Errorf("not a valid package-lock.json: %w", err)
 	}
 	if raw.LockfileVersion < 2 || raw.Packages == nil {
-		return nil, fmt.Errorf("lockfileVersion %d is not supported; lockdelta reads lockfileVersion 2 and 3 (npm 7 and later). Run `npm install --lockfile-version 3` to upgrade", raw.LockfileVersion)
+		return nil, fmt.Errorf("lockfileVersion %d is not supported; npm-update-audit reads lockfileVersion 2 and 3 (npm 7 and later). Run `npm install --lockfile-version 3` to upgrade", raw.LockfileVersion)
 	}
 	lf := &Lockfile{Version: raw.LockfileVersion}
 	for path, p := range raw.Packages {

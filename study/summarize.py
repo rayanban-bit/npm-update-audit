@@ -1,4 +1,4 @@
-# Writes one CSV row per release pair from lockdelta's JSON reports and prints totals.
+# Writes one CSV row per release pair from npm-update-audit's JSON reports and prints totals.
 # Usage: python3 summarize.py <dir of JSON reports> <output.csv>
 import csv, glob, json, sys, collections
 rows, levels, codes = [], collections.Counter(), collections.Counter()

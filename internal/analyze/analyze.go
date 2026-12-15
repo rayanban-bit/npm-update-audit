@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/rayanban-bit/lockdelta/internal/capability"
-	"github.com/rayanban-bit/lockdelta/internal/lockfile"
-	"github.com/rayanban-bit/lockdelta/internal/registry"
-	"github.com/rayanban-bit/lockdelta/internal/tarball"
+	"github.com/rayanban-bit/npm-update-audit/internal/capability"
+	"github.com/rayanban-bit/npm-update-audit/internal/lockfile"
+	"github.com/rayanban-bit/npm-update-audit/internal/registry"
+	"github.com/rayanban-bit/npm-update-audit/internal/tarball"
 )
 
 // Level orders how much attention a finding needs.
@@ -59,7 +59,7 @@ type Finding struct {
 	Evidence []capability.Evidence `json:"evidence,omitempty"`
 }
 
-// Result is everything lockdelta says about one package change.
+// Result is everything npm-update-audit says about one package change.
 type Result struct {
 	Name         string    `json:"name"`
 	OldVersion   string    `json:"old_version,omitempty"`
@@ -86,7 +86,7 @@ type Options struct {
 	Now    time.Time
 }
 
-// Side is one version as lockdelta sees it.
+// Side is one version as npm-update-audit sees it.
 type Side struct {
 	Manifest  *registry.Manifest
 	Package   *tarball.Package
@@ -118,7 +118,7 @@ func Compare(name, oldV, newV string, old, cur *Side, opt Options) *Result {
 	compareCapabilities(r, old, cur)
 	compareContext(r, old, cur, opt)
 	if cur.Package != nil && cur.Package.Truncated {
-		r.add(Finding{Level: Info, Code: "truncated", Message: "package is larger than lockdelta's scan limits; some files were not scanned"})
+		r.add(Finding{Level: Info, Code: "truncated", Message: "package is larger than npm-update-audit's scan limits; some files were not scanned"})
 	}
 	sort.SliceStable(r.Findings, func(i, j int) bool { return r.Findings[i].Level > r.Findings[j].Level })
 	return r

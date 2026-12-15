@@ -26,7 +26,7 @@ type File struct {
 	Path string // relative to the package root, e.g. lib/index.js
 	Size int64
 	Hash [32]byte
-	Data []byte // kept for files lockdelta scans; nil for the rest
+	Data []byte // kept for files npm-update-audit scans; nil for the rest
 }
 
 // Package is the content of one tarball.
@@ -35,7 +35,7 @@ type Package struct {
 	Truncated bool // a limit was hit; some files are missing
 }
 
-// Scannable reports whether lockdelta keeps and scans a file's content.
+// Scannable reports whether npm-update-audit keeps and scans a file's content.
 func Scannable(p string) bool {
 	p = strings.ToLower(p)
 	if strings.HasSuffix(p, ".d.ts") || strings.HasSuffix(p, ".map") {
